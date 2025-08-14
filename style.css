@@ -1,0 +1,142 @@
+/* We're importing the Inter font for a nice look */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+/* Basic styling for the whole page */
+body {
+    font-family: 'Inter', sans-serif; /* Using our special font */
+    background-color: #f0f4f8; /* A very light blue background */
+    display: flex; /* Helps us center things */
+    justify-content: center; /* Centers horizontally */
+    align-items: center; /* Centers vertically */
+    min-height: 100vh; /* Makes sure the page takes up the whole screen height */
+    margin: 0; /* Removes extra space around the edges */
+    color: #333; /* Dark gray text color */
+}
+
+/* Styling for the main container box */
+.container {
+    background-color: #ffffff; /* White background for the box */
+    padding: 2.5rem; /* Space inside the box */
+    border-radius: 1.5rem; /* Rounded corners for the box */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* A soft shadow */
+    text-align: center; /* Centers text inside the box */
+    max-width: 90%; /* Makes sure it fits on smaller screens */
+    width: 500px; /* Max width for the box */
+    box-sizing: border-box; /* Includes padding in the width calculation */
+}
+
+h1 {
+    color: #4a5568; /* Darker blue-gray for the heading */
+    margin-bottom: 1rem; /* Space below the heading */
+    font-size: 2.25rem; /* Larger font size */
+    font-weight: 700; /* Bold font */
+}
+
+p {
+    color: #718096; /* Lighter blue-gray for paragraphs */
+    margin-bottom: 1.5rem; /* Space below paragraphs */
+    line-height: 1.6; /* Makes text easier to read */
+}
+
+.mood-selector {
+    margin-bottom: 2rem; /* Space below the mood selector */
+}
+
+/* Styling for the slider */
+input[type="range"] {
+    -webkit-appearance: none; /* Removes default browser styling */
+    appearance: none;
+    background: #a7d9f7; /* Light blue track */
+    outline: none;
+    opacity: 0.7;
+    transition: opacity .2s;
+    border-radius: 0.5rem; /* Rounded track */
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px; /* Size of the slider handle */
+    height: 24px; /* Size of the slider handle */
+    background: #4299e1; /* Blue color for the handle */
+    cursor: pointer;
+    border-radius: 50%; /* Makes the handle round */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); /* Shadow for the handle */
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    background: #4299e1;
+    cursor: pointer;
+    border-radius: 50%;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* Styling for the buttons */
+.play-button, .stop-button {
+    background-color: #4299e1; /* Blue background */
+    color: white; /* White text */
+    padding: 0.75rem 1.5rem; /* Space inside the button */
+    border: none; /* No border */
+    border-radius: 0.75rem; /* Rounded corners */
+    font-size: 1.125rem; /* Larger font size */
+    cursor: pointer; /* Changes mouse to a hand when hovering */
+    transition: background-color 0.3s ease, transform 0.1s ease; /* Smooth animation */
+    margin: 0.5rem; /* Space around buttons */
+    box-shadow: 0 4px 10px rgba(66, 153, 225, 0.3); /* Soft blue shadow */
+}
+
+.play-button:hover, .stop-button:hover {
+    background-color: #3182ce; /* Darker blue on hover */
+    transform: translateY(-2px); /* Slightly lift button on hover */
+}
+
+.play-button:active, .stop-button:active {
+    transform: translateY(0); /* Push button down on click */
+    box-shadow: 0 2px 5px rgba(66, 153, 225, 0.2);
+}
+
+/* Styling for the message area */
+.message {
+    margin-top: 1.5rem; /* Space above the message */
+    font-style: italic; /* Italic text */
+    color: #5a677a; /* Grayish text */
+    min-height: 1.5rem; /* Ensures space even when empty */
+}
+
+/* Responsive adjustments for smaller screens */
+@media (max-width: 600px) {
+    .container {
+        padding: 1.5rem; /* Less padding on small screens */
+        margin: 1rem; /* Add some margin to the sides */
+    }
+
+    h1 {
+        font-size: 1.75rem; /* Smaller heading on small screens */
+    }
+
+    .play-button, .stop-button {
+        width: calc(50% - 1rem); /* Make buttons take half width */
+        margin: 0.25rem; /* Less margin between buttons */
+    }
+}
+/* Styling for each group of slider and label */
+.slider-group {
+    margin-bottom: 1.5rem; /* Space between slider groups */
+}
+
+/* Specific colors for valence and arousal sliders */
+#valence-slider::-webkit-slider-thumb {
+    background: #48bb78; /* Green for Valence */
+}
+#valence-slider::-moz-range-thumb {
+    background: #48bb78;
+}
+
+#arousal-slider::-webkit-slider-thumb {
+    background: #9f7aea; /* Purple for Arousal */
+}
+#arousal-slider::-moz-range-thumb {
+    background: #9f7aea;
+}

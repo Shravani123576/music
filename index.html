@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>Emotionally Intelligent Music Generator</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* We want the whole page to use our nice 'Inter' font */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+            margin: 0; /* Remove default body margin */
+            padding: 0; /* Remove default body padding */
+            width: 100vw; /* Ensure body takes full viewport width */
+            height: 100vh; /* Ensure body takes full viewport height */
+        }
+        /* A little animation for our buttons when you hover over them */
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        /* Style for our custom message box, instead of alert() */
+        #messageBox {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #4CAF50; /* Green */
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none; /* Hidden by default */
+        }
+
+        /* Styles for the floating music logo */
+        #floating-music-logo {
+            position: fixed; /* Stays in place even when scrolling */
+            bottom: 20px;    /* 20px from the bottom */
+            left: 20px;      /* 60px from the left to give space for the logo */
+            width: 60px;     /* Size of the logo */
+            height: 60px;
+            z-index: 100;    /* Make sure it's on top of other things */
+            color: #8B5CF6;  /* A nice purple color */
+            animation: float 3s ease-in-out infinite; /* Make it float up and down */
+        }
+
+        /* The floating animation */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* Styles for the image page (now the Music Visuals page) */
+        #image-page {
+            position: fixed; /* Fixed to cover the whole viewport */
+            top: 0;
+            left: 0;
+            width: 100vw; /* Full viewport width */
+            height: 100vh; /* Full viewport height */
+            background-size: cover; /* Cover the entire area */
+            background-position: center; /* Center the image */
+            display: flex; /* Use flexbox for centering content */
+            flex-direction: column; /* Stack content vertically */
+            justify-content: center; /* Center content vertically */
+            align-items: center; /* Center content horizontally */
+            color: white; /* Ensure text is visible */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7); /* Add shadow for text readability */
+            z-index: 90; /* Below message box, above main content if needed */
+            display: none; /* Initially hidden */
+            /* Background image is set dynamically in JS */
+        }
+
+        /* Ensure main content is visible when image page is hidden */
+        #main-content {
+            position: relative; /* Needed for video positioning */
+            display: flex; /* Default display */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            width: 100%; /* Ensure it takes full width */
+            padding: 1rem; /* Add padding to main content */
+            box-sizing: border-box; /* Include padding in width/height */
+        }
+
+        /* Style for the background video on main-content */
+        #background-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Ensures video covers the entire area */
+            z-index: -1; /* Puts the video behind other content */
+            filter: brightness(0.8); /* Adjusted: Slightly brighter for better clarity */
+        }
+
+        /* Make the content box on the main page slightly transparent for better visibility */
+        #main-content > div.bg-white-transparent {
+            background-color: rgba(255, 255, 255, 0.15); /* White with 15% opacity */
+            z-index: 1; /* Ensure content box is above the video */
+            position: relative; /* Needed for z-index to work */
+            color: white; /* Default text color for this outer box and its direct children */
+            width: 100%; /* Ensure it takes full width within max-w-4xl */
+            box-sizing: border-box; /* Include padding in width/height */
+            backdrop-filter: blur(5px); /* Added: Frosted glass effect */
+            max-width: 900px; /* Re-added max-width for better appearance on large screens */
+            margin-left: auto; /* Center the content box */
+            margin-right: auto; /* Center the content box */
+        }
+
+        /* Styles for the inner mood selection box (transparent white) */
+        .bg-inner-transparent-white {
+            background-color: rgba(255, 255, 255, 0); /* White with 0% opacity (fully transparent) */
+            color: #333; /* Default dark text color for content inside this box */
+        }
+
+        /* Override specific text colors within the fully transparent outer box to be white */
+        #main-content > div.bg-white-transparent p.text-lg { /* Target the specific "Welcome to Emotion Weaver" paragraph */
+            color: white; /* Make this paragraph white */
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); /* Subtle shadow for readability */
+        }
+        #main-content > div.bg-white-transparent footer {
+            color: white; /* Footer text white */
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); /* Subtle shadow for readability */
+        }
+
+        /* Specific overrides for elements within the transparent white inner box to be dark */
+        .bg-inner-transparent-white h2 {
+            color: #8B5CF6; /* Purple for section title */
+        }
+        .bg-inner-transparent-white #selected-mood-display {
+            color: #047857; /* Dark green for "Your current mood:" text */
+            font-size: 1.25rem; /* text-xl equivalent, increased size */
+        }
+        .bg-inner-transparent-white #selected-mood-display span {
+            color: #CA8A04; /* Darker yellow for selected mood text */
+        }
+        /* Style for emoji icons - ensuring identical size */
+        .mood-btn span.emoji {
+            font-size: 2rem; /* Increased size to text-3xl equivalent */
+            line-height: 1; /* Adjust line height to prevent extra space */
+        }
+        /* Calligraphic style for the introductory paragraph */
+        .calligraphic-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.85rem; /* Increased size for better readability */
+            line-height: 1.8;
+        }
+
+        /* New styles for the Music Visuals page */
+        #mood-visuals-selection {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 900px;
+            width: 100%;
+            margin-top: 20px;
+            z-index: 1; /* Ensure folders are above the background image */
+            position: relative; /* Needed for z-index to work */
+        }
+
+        .mood-folder-card {
+            background-color: rgba(255, 255, 255, 0.1); /* Slightly transparent white */
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px); /* Optional: adds a frosted glass effect */
+            min-height: 150px;
+        }
+
+        .mood-folder-card:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Adjusted for emoji size */
+        .mood-folder-card .folder-icon {
+            font-size: 3rem; /* Large emoji size */
+            margin-bottom: 10px;
+            line-height: 1; /* Adjust line height for emojis */
+        }
+
+        .mood-folder-card .folder-name {
+            font-size: 1.5rem; /* Large text for folder name */
+            font-weight: bold;
+            color: #fff;
+        }
+
+        #video-player-container {
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 90%;
+            max-width: 800px;
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.7); /* Darker background for video player */
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+            z-index: 2; /* Ensure video player is above folders and background */
+            position: relative; /* Needed for z-index to work */
+        }
+
+        #video-player {
+            width: 100%;
+            height: auto;
+            max-height: 70vh; /* Limit video height */
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        /* Chatbot specific styles */
+        #chatbot-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #047857; /* Dark Green */
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            z-index: 1001; /* Above everything else */
+            transition: all 0.3s ease;
+        }
+        #chatbot-toggle-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        #chatbot-container {
+            position: fixed;
+            bottom: 90px; /* Above the toggle button */
+            right: 20px;
+            width: 320px;
+            max-width: 90vw; /* Responsive width */
+            height: 400px;
+            background-color: rgba(0, 0, 0, 0.85); /* Dark semi-transparent background */
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow: hidden; /* Hide scrollbars within container */
+            transform: scale(0); /* Start hidden and scaled down */
+            transform-origin: bottom right;
+            transition: all 0.3s ease-in-out;
+        }
+        #chatbot-container.active {
+            transform: scale(1);
+        }
+
+        #chat-header {
+            background-color: #1a1a1a; /* Slightly lighter dark for header */
+            color: white;
+            padding: 10px 15px;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #chat-close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0 5px;
+        }
+        #chat-messages {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto; /* Enable scrolling for messages */
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scrollbar-width: thin; /* Firefox */
+            scrollbar-color: #888 #555; /* Firefox */
+        }
+        /* Custom scrollbar for Webkit browsers */
+        #chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        #chat-messages::-webkit-scrollbar-track {
+            background: #555;
+            border-radius: 10px;
+        }
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        #chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background-color: #047857; /* Dark Green */
+            align-self: flex-end; /* Align to right */
+            color: white;
+        }
+        .bot-message {
+            background-color: #374151; /* Gray */
+            align-self: flex-start; /* Align to left */
+            color: white;
+        }
+
+        #chat-input-container {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #333;
+        }
+        #chat-input {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #555;
+            border-radius: 20px;
+            background-color: #222;
+            color: white;
+            outline: none;
+            margin-right: 10px;
+        }
+        #send-chat-btn {
+            background-color: #8B5CF6; /* Purple */
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #send-chat-btn:hover {
+            background-color: #7C3AED; /* Darker purple */
+        }
+        #send-chat-btn:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+        /* Spinner for loading state */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Styles for the new Enable Audio Screen */
+        #enable-audio-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.9); /* Dark overlay */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000; /* On top of everything */
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #enable-audio-screen h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        #enable-audio-screen p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        #enable-audio-btn-main {
+            padding: 15px 30px;
+            background-color: #8B5CF6; /* Purple */
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        #enable-audio-btn-main:hover {
+            background-color: #7C3AED; /* Darker purple */
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Initially hide main content */
+        #main-content, #image-page, #chatbot-toggle-btn, #chatbot-container {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-black text-white p-4">
+
+    <!-- New Enable Audio Screen -->
+    <div id="enable-audio-screen">
+        <h1>Welcome to Emotion Weaver!</h1>
+        <p>This application uses sound and voice. Please click the button below to enable audio and begin your experience.</p>
+        <button id="enable-audio-btn-main">
+            🔊 Enable Audio
+        </button>
+    </div>
+
+    <!-- Existing Floating Music Logo (initially hidden) -->
+    <div id="floating-music-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+            <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM9.75 6a.75.75 0 0 0-.75.75v1.5a.75.75 0 0 0 1.5 0V7.5h1.5a.75.75 0 0 0 0-1.5h-2.25ZM14.25 10.5a.75.75 0 0 0-.75.75v1.5a.75.75 0 0 0 1.5 0v-.75h.75a.75.75 0 0 0 0-1.5h-1.5ZM9.75 16.5a.75.75 0 0 0-.75.75v1.5a.75.75 0 0 0 1.5 0v-.75h.75a.75.75 0 0 0 0-1.5h-1.5Z" clip-rule="evenodd" />
+        </svg>
+    </div>
+
+    <!-- Existing Main Content (initially hidden) -->
+    <div id="main-content" class="w-full rounded-xl shadow-lg p-8 md:p-12 space-y-8">
+        <video autoplay loop muted playsinline id="background-video">
+            <source src="my_video.mp4" type="video/mp4">
+            <source src="my_video.webm" type="video/webm">
+            Your browser does not support the video tag.
+        </video>
+
+        <div class="bg-white-transparent rounded-xl shadow-lg p-8 md:p-12 space-y-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-center text-purple-700 mb-6 drop-shadow-lg"> 🎶 Emotion Weaver: Your Mood, Your Melody 🎶
+            </h1>
+
+            <p class="text-lg text-center leading-relaxed calligraphic-text"> Welcome to Emotion Weaver! Here, your feelings become beautiful instrumental music.
+                Just tell us how you're feeling, and let the magic begin.
+                Relax, create, and explore the symphony of your soul.
+            </p>
+
+            <div class="bg-inner-transparent-white p-6 rounded-lg shadow-inner space-y-6">
+                <h2 class="text-3xl font-bold text-center">How Are You Feeling Today?</h2>
+                <p class="text-md text-center font-bold text-yellow-400"> Choose the emotion that best describes your current mood.
+                </p>
+
+                <div id="mood-buttons" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-lg shadow-md hover:from-green-600 hover:to-green-700 transition-all duration-300 btn-hover" data-mood="happy"><span class="emoji">😊</span> Happy</button>
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg shadow-md hover:from-blue-600 hover:to-blue-700 transition-all duration-300 btn-hover" data-mood="calm"><span class="emoji">😌</span> Calm</button>
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-semibold rounded-lg shadow-md hover:from-yellow-600 hover:to-yellow-700 transition-all duration-300 btn-hover" data-mood="energetic"><span class="emoji">⚡</span> Energetic</button>
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-pink-500 to-pink-600 text-white font-semibold rounded-lg shadow-md hover:from-pink-600 hover:to-pink-700 transition-all duration-300 btn-hover" data-mood="hopeful"><span class="emoji">🌟</span> Hopeful</button>
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-lg shadow-md hover:from-orange-600 hover:to-orange-700 transition-all duration-300 btn-hover" data-mood="peaceful"><span class="emoji">🕊️</span> Peaceful</button>
+                    <button class="mood-btn w-full py-3 px-4 bg-gradient-to-r from-teal-500 to-teal-600 text-white font-semibold rounded-lg shadow-md hover:from-teal-600 hover:to-teal-700 transition-all duration-300 btn-hover" data-mood="reflective"><span class="emoji">🤔</span> Reflective</button>
+                </div>
+
+                <p id="selected-mood-display" class="text-xl text-center font-semibold mt-4">
+                    Your current mood: <span class="text-yellow-800">Not selected yet</span>
+                </p>
+
+                <!-- Voice Control Elements -->
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mt-6">
+                    <button id="speak-mood-btn" class="w-full sm:w-auto py-3 px-8 bg-gradient-to-r from-purple-500 to-purple-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-300 btn-hover">
+                        🎙️ Speak Your Mood
+                    </button>
+                </div>
+                <p id="voice-feedback" class="text-center text-lg text-gray-300 mt-4 italic">
+                    (Click "🎙️ Speak Your Mood" and speak into your microphone)
+                </p>
+
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mt-6">
+                    <button id="generate-music-btn" class="w-full sm:w-auto py-3 px-8 bg-gradient-to-r from-teal-500 to-teal-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-teal-600 hover:to-teal-700 transition-all duration-300 btn-hover">
+                        🎵 Generate Music
+                    </button>
+                    <button id="stop-music-btn" class="w-full sm:w-auto py-3 px-8 bg-gradient-to-r from-gray-500 to-gray-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-gray-600 hover:to-gray-700 transition-all duration-300 btn-hover">
+                        ⏹️ Stop Music
+                    </button>
+                </div>
+            </div>
+
+            <button id="show-image-page-btn" class="mt-8 w-full py-3 px-8 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-indigo-600 hover:to-indigo-700 transition-all duration-300 btn-hover">
+                🖼️ Explore Music Visuals
+            </button>
+
+            <footer class="text-center text-sm mt-8">
+              with ❤️ for a world full of melodies.
+            </footer>
+        </div>
+    </div>
+
+    <!-- Existing Image Page (initially hidden) -->
+    <div id="image-page" class="flex flex-col items-center justify-center p-8 text-white">
+        <h2 class="text-4xl md:text-5xl font-extrabold text-center text-yellow-300 mb-6">People Who Love Music</h2>
+        <p class="text-xl text-gray-200 text-center leading-relaxed max-w-2xl mb-8">
+            Find your inner calm and connect with the soothing power of music.
+        </p>
+
+        <div id="mood-visuals-selection">
+            <h3 class="text-3xl font-bold text-center text-purple-400 col-span-full mb-8">Choose a Visual Mood</h3>
+
+            <div class="mood-folder-card" data-mood-visual="happy">
+                <span class="folder-icon">😊</span>
+                <span class="folder-name">Happy</span>
+            </div>
+            <div class="mood-folder-card" data-mood-visual="calm">
+                <span class="folder-icon">😌</span>
+                <span class="folder-name">Calm</span>
+            </div>
+            <div class="mood-folder-card" data-mood-visual="peaceful">
+                <span class="folder-icon">🕊️</span>
+                <span class="folder-name">Peaceful</span>
+            </div>
+            <div class="mood-folder-card" data-mood-visual="sad">
+                <span class="folder-icon">😔</span>
+                <span class="folder-name">Sad</span>
+            </div>
+        </div>
+
+        <div id="video-player-container" class="hidden">
+            <video id="video-player" controls autoplay loop playsinline></video>
+            <button id="back-to-moods-btn" class="mt-4 py-3 px-8 bg-gradient-to-r from-purple-500 to-purple-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-300 btn-hover">
+                ⬅️ Back to Moods
+            </button>
+        </div>
+
+        <button id="back-to-main-btn" class="mt-8 py-3 px-8 bg-gradient-to-r from-purple-500 to-purple-600 text-white font-bold text-lg rounded-full shadow-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-300 btn-hover">
+            🎵 Back to Music Generator
+        </button>
+    </div>
+
+    <div id="messageBox"></div>
+
+    <!-- Existing Chatbot Toggle Button and Container (initially hidden) -->
+    <div id="chatbot-toggle-btn">
+        💬
+    </div>
+
+    <div id="chatbot-container">
+        <div id="chat-header">
+            Emotion Weaver Chatbot
+            <button id="chat-close-btn">&times;</button>
+        </div>
+        <div id="chat-messages">
+            <div class="bot-message chat-message">Hello! Tell me how you're feeling, or ask for guidance.</div>
+        </div>
+        <div id="chat-input-container">
+            <input type="text" id="chat-input" placeholder="Type your message...">
+            <button id="send-chat-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                    <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.941 109.86 109.86 0 0 0 14.88-9.444c.47-.378.803-.88 1.025-1.515a.75.75 0 0 0 0-.633 47.11 47.11 0 0 0-1.025-1.515A109.86 109.86 0 0 0 3.478 2.404Z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+    <script type="module">
+        // Import necessary Firebase functions
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        // Fix: Corrected the assignment for initialAuthToken
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null; 
+
+        let db;
+        let auth;
+        let userId;
+        let isAuthReady = false; // To track if authentication is complete
+
+        // Function to show custom messages instead of alert()
+        function showMessage(message, type = 'success') {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = message;
+            messageBox.style.backgroundColor = type === 'error' ? '#f44336' : '#4CAF50';
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 3000); // Hide after 3 seconds
+        }
+
+        // Initialize Firebase and set up authentication
+        async function initializeFirebase() {
+            try {
+                // Check if projectId is provided in firebaseConfig
+                if (!firebaseConfig.projectId) {
+                    console.error("Firebase Initialization Error: 'projectId' not found in firebaseConfig. Firestore features might not work. Please ensure your Firebase project is configured correctly.");
+                    showMessage("Firebase setup incomplete. Firestore features unavailable.", 'error');
+                    return; // Exit if projectId is missing
+                }
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Listen for authentication state changes
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Firebase: User signed in:", userId);
+                        isAuthReady = true;
+                    } else {
+                        // If no user, try to sign in with custom token or anonymously
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+                showMessage("Error initializing Firebase. Please try again.", 'error');
+            }
+        }
+
+        // --- Music Generation Logic (Now fetches from Python Backend) ---
+        let synth;
+        let reverb;
+        let loop;
+        let currentMood = null; // This variable holds the mood selected by buttons or voice
+
+        async function startAudioContext() {
+            if (Tone.context.state !== 'running') {
+                await Tone.start();
+                console.log('AudioContext started!');
+            }
+        }
+
+        // This function now asks the Python backend for music parameters
+        async function generateMusic(mood) {
+            if (!mood) {
+                showMessage("Please select a mood first!", 'error');
+                return;
+            }
+
+            stopMusic(); // Stop any existing music
+
+            showMessage(`Asking Python to generate ${mood} music...`);
+
+            try {
+                // IMPORTANT: This URL points to your Python server.
+                // If you run your Python server on a different port, change 5000.
+                const response = await fetch('http://127.0.0.1:5000/generate_music', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ mood: mood }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const musicParams = await response.json();
+                console.log("Received music parameters from Python:", musicParams);
+
+                // Initialize reverb effect based on params from Python
+                reverb = new Tone.Reverb({
+                    decay: musicParams.reverbDecay,
+                    preDelay: 0.01,
+                    wet: musicParams.reverbWet
+                }).toDestination();
+
+                // Create a synthesizer and connect it to the reverb
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: {
+                        type: musicParams.oscillatorType
+                    },
+                    envelope: {
+                        attack: musicParams.envelopeAttack,
+                        decay: musicParams.envelopeDecay,
+                        sustain: musicParams.envelopeSustain,
+                        release: musicParams.envelopeRelease
+                    }
+                }).connect(reverb);
+
+                Tone.Transport.bpm.value = musicParams.tempo;
+
+                loop = new Tone.Sequence((time, index) => {
+                    const noteIndex = musicParams.melodyPattern[index % musicParams.melodyPattern.length];
+                    const note = musicParams.scale[noteIndex % musicParams.scale.length];
+                    synth.triggerAttackRelease(note, musicParams.duration, time);
+                }, Array.from({ length: musicParams.melodyPattern.length }, (_, i) => i), musicParams.duration);
+
+                loop.start(0);
+                Tone.Transport.start();
+
+                showMessage(`Generating ${mood} music!`);
+
+            } catch (error) {
+                console.error("Error fetching music from Python backend:", error);
+                showMessage("Could not generate music. Is the Python server running?", 'error');
+            }
+        }
+
+        // Function to stop the music
+        function stopMusic() {
+            if (loop) {
+                loop.stop();
+                loop.dispose();
+                loop = null;
+            }
+            if (synth) {
+                synth.dispose();
+                synth = null;
+            }
+            if (reverb) {
+                reverb.dispose();
+                reverb = null;
+            }
+            Tone.Transport.stop();
+            showMessage("Music stopped.");
+            console.log("Music stopped.");
+        }
+
+        // --- Firestore Integration (for storing music metadata, not audio files) ---
+        // NOTE: saveGeneratedSong and loadMusicLibrary functions are still present,
+        // but the UI elements that call them (the "My Music Library" section) are removed.
+        // If you re-add the section later, these functions will be ready.
+
+        // Function to save a generated song's metadata to Firestore
+        async function saveGeneratedSong(mood) {
+            if (!isAuthReady || !userId) {
+                console.warn("Firestore not ready or user not authenticated. Cannot save song.");
+                return;
+            }
+
+            try {
+                const userSongsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/generated_songs`);
+                await addDoc(userSongsCollectionRef, {
+                    mood: mood,
+                    generatedAt: serverTimestamp(),
+                });
+                console.log("Song metadata saved to Firestore.");
+            } catch (e) {
+                console.error("Error adding document: ", e);
+            }
+        }
+
+        // This function is still here but won't be called unless the UI section is re-added.
+        function loadMusicLibrary() {
+            if (!isAuthReady || !userId) {
+                console.warn("Firestore not ready or user not authenticated. Cannot load music library.");
+                return;
+            }
+
+            const q = query(collection(db, `artifacts/${appId}/users/${userId}/generated_songs`), orderBy("generatedAt", "desc"));
+
+            onSnapshot(q, (snapshot) => {
+                snapshot.forEach((doc) => {
+                    const song = doc.data();
+                    console.log("Loaded song from Firestore (UI not displayed):", song);
+                });
+            }, (error) => {
+                console.error("Error listening to music library:", error);
+            });
+        }
+
+        async function deleteSong(songId) {
+            if (!isAuthReady || !userId) {
+                return;
+            }
+            try {
+                const songDocRef = doc(db, `artifacts/${appId}/users/${userId}/generated_songs`, songId);
+                await setDoc(songDocRef, {}, { merge: false });
+                console.log("Song deleted:", songId);
+            } catch (e) {
+                console.error("Error deleting document: ", e);
+            }
+        }
+
+        // --- Text-to-Speech (TTS) Functionality ---
+        let availableVoices = [];
+        let voicesLoaded = false;
+
+        // Function to populate voices, called when voices are loaded or changed
+        function populateVoiceList() {
+            availableVoices = speechSynthesis.getVoices();
+            if (availableVoices.length > 0) {
+                voicesLoaded = true;
+                console.log("Available voices loaded:", availableVoices.map(v => v.name));
+            } else {
+                console.log("No voices available yet. Retrying in 100ms...");
+                setTimeout(populateVoiceList, 100); // Retry if voices aren't immediately available
+            }
+        }
+
+        // Listen for voices to be loaded (important for some browsers)
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        } else {
+            // Fallback for browsers that might not fire onvoiceschanged immediately
+            populateVoiceList();
+        }
+
+        // Main TTS function
+        function speakText(text, callback = null) {
+            if (!('speechSynthesis' in window)) {
+                console.warn("Speech Synthesis not supported in this browser.");
+                showMessage("Your browser does not support text-to-speech.", 'error');
+                if (callback && typeof callback === 'function') {
+                    callback(); // Still call callback if TTS not supported, so app flow continues
+                }
+                return;
+            }
+
+            if (!voicesLoaded) {
+                console.warn("Voices not yet loaded for Speech Synthesis. Cannot speak. Retrying in 200ms...");
+                setTimeout(() => speakText(text, callback), 200); // Retry after 200ms
+                return;
+            }
+
+            // Cancel any ongoing speech to prevent overlapping
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            // Prioritize Indian English voices, then other impactful English voices, then fall back to general English
+            const selectedVoice = availableVoices.find(voice => voice.name.includes('Microsoft Heera') && voice.lang === 'en-IN') ||
+                                 availableVoices.find(voice => voice.name.includes('Microsoft Ravi') && voice.lang === 'en-IN') ||
+                                 availableVoices.find(voice => voice.name.includes('Google UK English Male') && voice.lang === 'en-GB') ||
+                                 availableVoices.find(voice => voice.name.includes('Microsoft Zira') && voice.lang === 'en-US') ||
+                                 availableVoices.find(voice => voice.name.includes('Google US English') && voice.lang === 'en-US') ||
+                                 availableVoices.find(voice => voice.lang.startsWith('en')) ||
+                                 availableVoices[0];
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+                console.log("Using voice:", selectedVoice.name);
+            } else {
+                console.warn("No suitable impactful English voice found, using default.");
+            }
+            // Increased rate and slightly adjusted pitch for more energetic feel
+            utterance.rate = 1.2; 
+            utterance.pitch = 1.05; 
+
+            utterance.onend = () => {
+                console.log("Speech finished.");
+                if (callback && typeof callback === 'function') {
+                    callback();
+                }
+            };
+
+            utterance.onerror = (event) => {
+                console.error('SpeechSynthesisUtterance.onerror', event);
+                // The 'interrupted' error is expected when we call speechSynthesis.cancel()
+                // Only show a message if it's a different, unexpected error.
+                if (event.error !== 'interrupted') {
+                    showMessage("Speech synthesis error: " + event.error, 'error');
+                } else {
+                    console.warn("Speech was interrupted (expected behavior for new speech).");
+                }
+                // Still call callback even on error to not block the flow
+                if (callback && typeof callback === 'function') {
+                    callback();
+                }
+            };
+            
+            // Add a small delay before speaking to help with browser timing
+            setTimeout(() => {
+                speechSynthesis.speak(utterance);
+            }, 50); // 50ms delay
+
+        }
+
+
+        // --- Event Listeners and Main Initialization ---
+        window.onload = function() {
+            console.log("window.onload fired. Initializing elements and listeners.");
+            
+            try {
+                // Get ALL elements at the very top of the function to ensure they are defined
+                const enableAudioScreen = document.getElementById('enable-audio-screen');
+                const enableAudioBtnMain = document.getElementById('enable-audio-btn-main');
+                const mainContent = document.getElementById('main-content');
+                const imagePage = document.getElementById('image-page');
+                const showImagePageBtn = document.getElementById('show-image-page-btn');
+                const backToMainBtn = document.getElementById('back-to-main-btn');
+                const moodVisualsSelection = document.getElementById('mood-visuals-selection');
+                const videoPlayerContainer = document.getElementById('video-player-container');
+                const videoPlayer = document.getElementById('video-player');
+                const backToMoodsBtn = document.getElementById('back-to-moods-btn');
+                const moodButtons = document.querySelectorAll('.mood-btn');
+                const selectedMoodDisplay = document.getElementById('selected-mood-display');
+                const generateMusicBtn = document.getElementById('generate-music-btn');
+                const stopMusicBtn = document.getElementById('stop-music-btn');
+                const backgroundVideo = document.getElementById('background-video');
+                const floatingMusicLogo = document.getElementById('floating-music-logo'); // Fix: Get floatingMusicLogo element
+
+                // Voice control elements declarations
+                const speakMoodBtn = document.getElementById('speak-mood-btn');
+                const voiceFeedback = document.getElementById('voice-feedback');
+
+                // Chatbot elements declarations
+                const chatbotToggleBtn = document.getElementById('chatbot-toggle-btn');
+                const chatbotContainer = document.getElementById('chatbot-container');
+                const chatCloseBtn = document.getElementById('chat-close-btn');
+                const chatMessages = document.getElementById('chat-messages');
+                const chatInput = document.getElementById('chat-input');
+                const sendChatBtn = document.getElementById('send-chat-btn');
+
+                // Define video paths for each mood
+                const moodVideos = {
+                    happy: 'videos/happy.mp4', // <--- CHANGE THIS TO YOUR HAPPY VIDEO LINK (e.g., 'https://example.com/happy_video.mp4')
+                    calm: 'videos/calm.mp4',   // <--- CHANGE THIS TO YOUR CALM VIDEO LINK
+                    peaceful: 'videos/peaceful.mp4', // <--- CHANGE THIS TO YOUR PEACEFUL VIDEO LINK
+                    sad: 'videos/sad.mp4',     // <--- CHANGE THIS TO YOUR SAD VIDEO LINK
+                    // Add more moods and their video paths here, e.g.,
+                    // energetic: 'videos/energetic.mp4',
+                    // hopeful: 'videos/hopeful.mp4',
+                    // reflective: 'videos/reflective.mp4',
+                };
+
+                // Function to show a specific page and hide others
+                function showPage(pageId) {
+                    console.log(`Attempting to show page: ${pageId}`);
+                    mainContent.style.display = 'none';
+                    imagePage.style.display = 'none';
+                    videoPlayer.pause(); // Always pause video when switching pages
+
+                    if (pageId === 'main-content') {
+                        mainContent.style.display = 'flex';
+                        if (backgroundVideo) {
+                            backgroundVideo.play().catch(e => console.error("Error playing background video:", e));
+                        }
+                        // When going back to main content, ensure visuals page is reset
+                        showMoodSelection(); // Ensure mood selection is visible on image page if we return there later
+                    } else if (pageId === 'image-page') {
+                        imagePage.style.display = 'flex';
+                        if (backgroundVideo) {
+                            backgroundVideo.pause();
+                        }
+                        showMoodSelection(); // Always show mood selection first on this page
+                    }
+                }
+
+                // Function to show the mood selection grid and hide the video player
+                function showMoodSelection() {
+                    console.log("Showing mood selection grid.");
+                    moodVisualsSelection.classList.remove('hidden');
+                    moodVisualsSelection.style.display = 'grid'; /* Ensure grid display */
+                    videoPlayerContainer.classList.add('hidden');
+                    videoPlayerContainer.style.display = 'none';
+                    videoPlayer.pause();
+                    videoPlayer.removeAttribute('src'); // Clear video source
+                }
+
+                // Function to show the video player and hide the mood selection grid
+                function showVideoPlayer(mood) {
+                    console.log(`Showing video player for mood: ${mood}`);
+                    moodVisualsSelection.classList.add('hidden');
+                    moodVisualsSelection.style.display = 'none';
+                    videoPlayerContainer.classList.remove('hidden');
+                    videoPlayerContainer.style.display = 'flex';
+
+                    const videoPath = moodVideos[mood];
+                    if (videoPath) {
+                        videoPlayer.src = videoPath;
+                        videoPlayer.load(); // Load the new video
+                        videoPlayer.play().catch(error => {
+                            console.error("Error playing video:", error);
+                            // Inform user that autoplay might be blocked
+                            showMessage("Video playback might be blocked by browser. Please click play on the video.", 'error');
+                        });
+                    } else {
+                        showMessage(`No video found for mood: ${mood}`, 'error');
+                        console.error(`Video path not found for mood: ${mood}`);
+                        showMoodSelection(); // Go back to mood selection if no video
+                    }
+                }
+
+                // --- Enable Audio Button Logic ---
+                enableAudioBtnMain.addEventListener('click', async () => {
+                    console.log("Enable Audio button clicked. Resuming AudioContext and initializing voices.");
+                    enableAudioScreen.style.display = 'none'; // Hide the enable audio screen
+                    
+                    // Show main content and other elements
+                    mainContent.style.display = 'flex';
+                    if (floatingMusicLogo) { // Check if element exists before trying to access style
+                        floatingMusicLogo.style.display = 'block'; // Ensure floating music logo is visible
+                    }
+                    if (chatbotToggleBtn) { // Check if element exists before trying to access style
+                        chatbotToggleBtn.style.display = 'flex'; // Ensure chatbot toggle is visible
+                    }
+
+                    // Resume Tone.js AudioContext
+                    await startAudioContext();
+                    
+                    // Explicitly populate voices after user interaction
+                    populateVoiceList();
+
+                    // Start background video if it exists
+                    if (backgroundVideo) {
+                        backgroundVideo.play().catch(e => console.error("Error playing background video:", e));
+                    }
+                    showMessage("Audio enabled! Welcome to Emotion Weaver.");
+                });
+
+
+                // --- Event listeners for main page music generation ---
+                console.log("Attaching mood button listeners...");
+                moodButtons.forEach(button => {
+                    button.addEventListener('click', async () => {
+                        console.log(`Mood button clicked: ${button.dataset.mood}`);
+                        currentMood = button.dataset.mood;
+                        selectedMoodDisplay.innerHTML = `Your current mood: <span class="text-yellow-800">${currentMood.charAt(0).toUpperCase() + currentMood.slice(1)}</span>`;
+
+                        showMessage(`Mood selected: ${currentMood.charAt(0).toUpperCase() + currentMood.slice(1)}`);
+
+                        await startAudioContext(); // Ensure context is running if not already
+                        generateMusic(currentMood);
+                        if (currentMood) {
+                            saveGeneratedSong(currentMood);
+                        }
+                    });
+                });
+                console.log("Mood button listeners attached.");
+
+                console.log("Attaching generate music button listener...");
+                generateMusicBtn.addEventListener('click', async () => {
+                    console.log("Generate Music button clicked.");
+                    await startAudioContext(); // Ensure context is running if not already
+                    generateMusic(currentMood);
+                    if (currentMood) {
+                        saveGeneratedSong(currentMood);
+                    }
+                });
+                console.log("Generate Music button listener attached.");
+
+                console.log("Attaching stop music button listener...");
+                stopMusicBtn.addEventListener('click', () => {
+                    console.log("Stop Music button clicked.");
+                    stopMusic();
+                });
+                console.log("Stop Music button listener attached.");
+
+                // --- Voice Recognition for Mood Selection and Chatbot Interaction ---
+                if (speakMoodBtn) {
+                    console.log("Speak Mood button found. Initializing Speech Recognition.");
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+                    if (!SpeechRecognition) {
+                        speakMoodBtn.disabled = true;
+                        speakMoodBtn.textContent = "Voice Not Supported";
+                        voiceFeedback.textContent = "Your browser does not support Web Speech API. Please use the buttons or type.";
+                        showMessage("Speech Recognition not supported in this browser. Please use Chrome or Edge.", 'error');
+                        console.warn("SpeechRecognition API not supported.");
+                    } else {
+                        const recognition = new SpeechRecognition();
+                        recognition.continuous = false;
+                        recognition.interimResults = false;
+                        recognition.lang = 'en-US';
+
+                        let isListening = false;
+
+                        // Helper function to extract a direct music mood from spoken text
+                        function getMusicMoodFromText(text) {
+                            const lowerText = text.toLowerCase();
+                            if (lowerText.includes('happy') || lowerText.includes('joyful') || lowerText.includes('cheerful')) {
+                                return 'happy';
+                            } else if (lowerText.includes('calm') || lowerText.includes('relaxing') || lowerText.includes('serene')) {
+                                return 'calm';
+                            } else if (lowerText.includes('energetic') || lowerText.includes('upbeat') || lowerText.includes('lively')) {
+                                return 'energetic';
+                            } else if (lowerText.includes('hopeful') || lowerText.includes('optimistic')) {
+                                return 'hopeful';
+                            } else if (lowerText.includes('peaceful')) {
+                                return 'peaceful';
+                            } else if (lowerText.includes('reflective') || lowerText.includes('thoughtful') || lowerText.includes('pensive')) {
+                                return 'reflective';
+                            } else if (lowerText.includes('sad') || lowerText.includes('melancholy') || lowerText.includes('down')) {
+                                return 'sad';
+                            }
+                            return null;
+                        }
+
+                        // Helper function to check if the spoken text indicates a need for relaxation/instruction
+                        function indicatesRelaxationNeed(text) {
+                            const lowerText = text.toLowerCase();
+                            return lowerText.includes('stressed') || lowerText.includes('anxious') || lowerText.includes('relax') || lowerText.includes('de-stress') || lowerText.includes('calm down') || lowerText.includes('guide me') || lowerText.includes('instructions') || lowerText.includes('help me');
+                        }
+
+                        console.log("Attaching speak mood button listener...");
+                        speakMoodBtn.addEventListener('click', () => {
+                            console.log("Speak Mood button clicked.");
+                            if (!isListening) {
+                                recognition.start();
+                                speakMoodBtn.textContent = "🔴 Listening...";
+                                speakMoodBtn.classList.remove('from-purple-500', 'to-purple-600');
+                                speakMoodBtn.classList.add('from-red-500', 'to-red-600');
+                                voiceFeedback.textContent = 'Listening... Please speak your mood or tell me how you feel.';
+                                showMessage("Listening for your input...", 'success');
+                                isListening = true;
+                            } else {
+                                recognition.stop();
+                            }
+                        });
+                        console.log("Speak Mood button listener attached.");
+
+                        recognition.onresult = async (event) => {
+                            const transcript = event.results[0][0].transcript;
+                            voiceFeedback.textContent = `You said: "${transcript}"`;
+                            console.log("Speech Result:", transcript);
+
+                            const detectedMusicMood = getMusicMoodFromText(transcript);
+                            
+                            // Set currentMood if detected from voice, so chatbot can use it
+                            if (detectedMusicMood) {
+                                currentMood = detectedMusicMood;
+                                selectedMoodDisplay.innerHTML = `Your current mood: <span class="text-yellow-800">${currentMood.charAt(0).toUpperCase() + currentMood.slice(1)}</span>`;
+                                showMessage(`Mood detected: ${currentMood.charAt(0).toUpperCase() + currentMood.slice(1)}.`);
+                            }
+
+                            // Always send spoken input to chatbot for processing
+                            if (chatbotToggleBtn) { // Check if element exists
+                                chatbotToggleBtn.style.display = 'flex'; // Ensure chatbot toggle is visible
+                            }
+                            if (chatbotContainer) { // Check if element exists
+                                chatbotContainer.style.display = 'flex'; // Ensure chatbot container is flex
+                                chatbotContainer.classList.add('active'); // Ensure chatbot is visible
+                            }
+                            appendMessage('user', transcript); // Add user's spoken message to chat
+                            // FIX: Changed 'detectedMoodFromVoice' to 'detectedMusicMood'
+                            getChatbotResponse(transcript, detectedMusicMood); // Pass detected mood to chatbot
+
+                            speakMoodBtn.textContent = "🎙️ Speak Your Mood";
+                            speakMoodBtn.classList.remove('from-red-500', 'to-red-600');
+                            speakMoodBtn.classList.add('from-purple-500', 'to-purple-600');
+                            isListening = false;
+                        };
+
+                        recognition.onerror = (event) => {
+                            console.error("Speech recognition error:", event.error);
+                            let errMsg = '';
+                            if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+                                 errMsg = "Microphone access denied. Please allow microphone permission in your browser settings.";
+                            } else if (event.error === 'no-speech') {
+                                 errMsg = "No speech detected. Please try again.";
+                            } else {
+                                errMsg = `Speech recognition error: ${event.error}`;
+                            }
+                            showMessage(errMsg, 'error');
+                            voiceFeedback.textContent = errMsg;
+                            speakMoodBtn.textContent = "🎙️ Speak Your Mood";
+                            speakMoodBtn.classList.remove('from-red-500', 'to-red-600');
+                            speakMoodBtn.classList.add('from-purple-500', 'to-purple-600');
+                            isListening = false;
+                        };
+
+                        recognition.onend = () => {
+                            if (isListening) {
+                                speakMoodBtn.textContent = "🎙️ Speak Your Mood";
+                                speakMoodBtn.classList.remove('from-red-500', 'to-red-600');
+                                speakMoodBtn.classList.add('from-purple-500', 'to-purple-600');
+                                isListening = false;
+                            }
+                        };
+                    }
+                } else {
+                    console.error("Speak Mood button element not found!");
+                }
+
+                // --- Event listeners for page navigation ---
+                console.log("Attaching show image page button listener...");
+                if (showImagePageBtn) {
+                    showImagePageBtn.addEventListener('click', () => {
+                        console.log("Explore Music Visuals button clicked!");
+                        showPage('image-page');
+                    });
+                } else {
+                    console.error("Explore Music Visuals button element not found!");
+                }
+                console.log("Show image page button listener attached.");
+
+                console.log("Attaching back to main button listener...");
+                if (backToMainBtn) {
+                    backToMainBtn.addEventListener('click', () => {
+                        console.log("Back to Music Generator button clicked!");
+                        showPage('main-content');
+                    });
+                } else {
+                    console.error("Back to Music Generator button element not found!");
+                }
+                console.log("Back to main button listener attached.");
+
+                console.log("Attaching mood folder card listeners...");
+                document.querySelectorAll('.mood-folder-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        const moodVisual = card.dataset.moodVisual;
+                        console.log(`Mood folder '${moodVisual}' clicked!`);
+                        showVideoPlayer(moodVisual);
+                    });
+                });
+                console.log("Mood folder card listeners attached.");
+
+                console.log("Attaching back to moods button listener...");
+                if (backToMoodsBtn) {
+                    backToMoodsBtn.addEventListener('click', () => {
+                        console.log("Back to Moods button clicked!");
+                        showMoodSelection();
+                    });
+                } else {
+                    console.error("Back to Moods button element not found!");
+                }
+                console.log("Back to moods button listener attached.");
+
+                imagePage.style.backgroundImage = 'url("my_new.jpg")'; // Using "my_new.jpg" from your previously referenced files
+                console.log("Background image for image-page set.");
+
+                // --- Chatbot Logic ---
+                // Helper function to append messages to the chat window
+                function appendMessage(sender, text) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.classList.add('chat-message', `${sender}-message`);
+                    messageDiv.textContent = text;
+                    chatMessages.appendChild(messageDiv);
+                    chatMessages.scrollTop = chatMessages.scrollHeight; // Scroll to bottom
+                }
+
+                // Function to send message to LLM (Gemini API)
+                async function getChatbotResponse(userMessage, detectedMoodFromVoice = null) {
+                    // Add a loading indicator from the bot
+                    const loadingDiv = document.createElement('div');
+                    loadingDiv.classList.add('bot-message', 'chat-message');
+                    loadingDiv.innerHTML = '<div class="spinner"></div>'; // Add a spinner
+                    chatMessages.appendChild(loadingDiv);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    sendChatBtn.disabled = true; // Disable input/send during API call
+                    chatInput.disabled = true; // Also disable input field
+
+                    try {
+                        // *** IMPORTANT: Replace "YOUR_GEMINI_API_KEY_HERE" with your actual Gemini API Key ***
+                        // You can get one from Google AI Studio: https://aistudio.google.com/app/apikey
+                        // Remember to remove this hardcoded key if you deploy to an environment that injects it automatically.
+                        const apiKey = "AIzaSyA2A30ZTbIhj6NX_yoXvHaKDfPft79vejo"; // If Canvas provides it, leave as "", otherwise paste your key here: "YOUR_GEMINI_API_KEY_HERE";
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                        let prompt = `The user's input is: "${userMessage}". `;
+
+                        // Determine if the user's message indicates a need for relaxation/instruction
+                        const needsRelaxation = userMessage.toLowerCase().includes('stressed') || userMessage.toLowerCase().includes('anxious') || userMessage.toLowerCase().includes('relax') || userMessage.toLowerCase().includes('de-stress') || userMessage.toLowerCase().includes('calm down') || userMessage.toLowerCase().includes('guide me') || userMessage.toLowerCase().includes('instructions') || userMessage.toLowerCase().includes('help me');
+
+                        // If a mood was directly detected from voice, prioritize it for the prompt
+                        if (detectedMoodFromVoice) {
+                            prompt += `The user explicitly stated or implied they feel "${detectedMoodFromVoice}" via voice. Acknowledge this and suggest playing music for this mood.`;
+                        } else if (currentMood) {
+                            // If a mood is currently set (either by button or implied by previous stress query)
+                            prompt += `The current music mood set is "${currentMood}". `;
+                        }
+
+                        if (needsRelaxation) {
+                            prompt += "Provide a very short, calming guided instruction or affirmation to help them relax. Focus on simple, actionable steps like closing eyes, deep breathing, releasing tension, and imagining peaceful scenes. Start directly with the instruction without any conversational preamble like 'Hello!' or 'Of course!'. For example: 'Close your eyes. Take a deep, slow breath...'.";
+                        } else if (!detectedMoodFromVoice && !needsRelaxation) {
+                            // General fallback for other queries if no specific mood or relaxation need
+                            prompt += "Provide a short, helpful, and concise response related to mental well-being or general tips. Keep it concise.";
+                        }
+
+
+                        const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                        const payload = { contents: chatHistory };
+
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const result = await response.json();
+                        console.log("Full Gemini API response:", result); // *** IMPORTANT: Log the full response for debugging ***
+
+                        // Remove loading indicator
+                        chatMessages.removeChild(loadingDiv);
+
+                        let botText = "I'm sorry, I couldn't generate a response right now. Please try again."; // Default error message
+
+                        // Check for safety block or empty content
+                        if (result.promptFeedback && result.promptFeedback.blockReason) {
+                            const blockReason = result.promptFeedback.blockReason;
+                            botText = `I'm sorry, I cannot respond to that. The content was blocked due to safety concerns: ${blockReason}. Please try rephrasing your message.`;
+                            console.warn("Gemini API response blocked by safety filter:", result);
+                        } else if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            botText = result.candidates[0].content.parts[0].text;
+                        } else {
+                            console.error("LLM response structure unexpected or empty candidates:", result);
+                        }
+
+                        // Display the text immediately in the chatbox
+                        appendMessage('bot', botText);
+
+                        // Determine if music should play after speech
+                        let afterBotSpeechCallback = null;
+                        // Music should play if it's a relaxation request OR if a mood was detected from voice input
+                        if (needsRelaxation || detectedMoodFromVoice) {
+                            afterBotSpeechCallback = () => {
+                                speakText("Now listen to this.", () => {
+                                    // Ensure currentMood is set before generating music
+                                    // Prioritize detectedMoodFromVoice, then existing currentMood, then peaceful fallback
+                                    const moodToPlay = detectedMoodFromVoice || currentMood || 'peaceful';
+                                    currentMood = moodToPlay; // Update currentMood for consistency
+                                    selectedMoodDisplay.innerHTML = `Your current mood: <span class="text-yellow-800">${currentMood.charAt(0).toUpperCase() + currentMood.slice(1)}</span>`;
+                                    generateMusic(currentMood);
+                                });
+                            };
+                        }
+
+                        // Speak the bot's response
+                        speakText(botText, afterBotSpeechCallback);
+
+                    } catch (error) {
+                        console.error("Error communicating with LLM:", error);
+                        // Remove loading indicator if still present
+                        if (chatMessages.contains(loadingDiv)) {
+                            chatMessages.removeChild(loadingDiv);
+                        }
+                        appendMessage('bot', "I'm having trouble connecting right now. Please check your internet connection.");
+                    } finally {
+                        sendChatBtn.disabled = false; // Re-enable input/send
+                        chatInput.disabled = false; // Re-enable input field
+                        chatInput.focus(); // Keep focus on input
+                    }
+                }
+
+                // Event listener for sending chat messages
+                console.log("Attaching send chat button listener...");
+                sendChatBtn.addEventListener('click', () => {
+                    const message = chatInput.value.trim();
+                    if (message) {
+                        appendMessage('user', message);
+                        getChatbotResponse(message); // No detectedMoodFromVoice for typed input
+                        chatInput.value = '';
+                    }
+                });
+                console.log("Send chat button listener attached.");
+
+                // Allow sending message with Enter key
+                chatInput.addEventListener('keypress', (event) => {
+                    if (event.key === 'Enter') {
+                        sendChatBtn.click(); // Trigger send button click
+                    }
+                });
+
+                // Toggle chatbot visibility
+                chatbotToggleBtn.addEventListener('click', () => {
+                    chatbotContainer.classList.toggle('active');
+                    if (chatbotContainer.classList.contains('active')) {
+                        chatInput.focus(); // Focus input when opened
+                        chatMessages.scrollTop = chatMessages.scrollHeight; // Scroll to bottom
+                    }
+                });
+
+                // Close chatbot
+                chatCloseBtn.addEventListener('click', () => {
+                    chatbotContainer.classList.remove('active');
+                });
+
+                // Initialize Firebase after the main setup, as it's not critical for the initial audio prompt
+                initializeFirebase();
+
+            } catch (e) {
+                console.error("An unhandled error occurred during window.onload execution. This might prevent features from working:", e);
+                showMessage("An unexpected error occurred during app startup. Please check the console for details.", 'error');
+            }
+        };
+    </script>
+</body>
+</html>
